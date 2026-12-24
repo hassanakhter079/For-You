@@ -1,0 +1,1840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09080c">
+<title>For You | A Little Something</title>
+<meta name="description" content="An interactive bouquet of roses, made as a personal gift.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400;1,500&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    background:
+      radial-gradient(ellipse 68% 60% at 50% 47%, #211722 0%, #120f16 40%, #08070b 78%, #040406 100%);
+    font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+    color:#f8ead2;
+    text-align:center;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  /* Subtle warm vignette for depth */
+  body::after{
+    content:'';
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    background:radial-gradient(ellipse 85% 80% at 50% 50%, transparent 52%, rgba(0,0,0,.52) 100%);
+    z-index:1;
+  }
+  canvas{
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    display:block;
+    touch-action:none;
+    cursor:grab;
+    z-index:0;
+    opacity:0;
+    transition:opacity 1.1s ease;
+  }
+  canvas.ready{opacity:1}
+  canvas.grabbing{cursor:grabbing}
+  h1,p{
+    position:fixed;
+    left:0;
+    right:0;
+    margin:0;
+    pointer-events:none;
+    font-style:italic;
+    z-index:2;
+  }
+  h1{
+    top:max(4.5%,env(safe-area-inset-top,1.25rem));
+    font-family:'Great Vibes',Georgia,'Times New Roman',cursive;
+    font-style:normal;
+    font-weight:400;
+    font-size:clamp(3.2rem,7.8vw,4.8rem);
+    letter-spacing:.03em;
+    line-height:1.1;
+    color:#edd097;
+    text-shadow:0 2px 26px rgba(0,0,0,.88),0 0 44px rgba(235,202,138,.30);
+    opacity:0;
+    transform:translateY(8px);
+    animation:riseIn 1.4s cubic-bezier(.22,.61,.36,1) .35s forwards;
+  }
+  p{
+    bottom:max(5.5%,env(safe-area-inset-bottom,1.5rem));
+    font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+    color:#e5d9cc;
+    font-size:clamp(1.16rem,2.6vw,1.42rem);
+    letter-spacing:.045em;
+    line-height:1.5;
+    padding:0 1.75rem;
+    text-shadow:0 2px 18px rgba(0,0,0,.9);
+    opacity:0;
+    transform:translateY(6px);
+    transition:opacity .48s ease,transform .48s ease;
+  }
+  p.show{opacity:1;transform:translateY(0)}
+  p.fade{opacity:0;transform:translateY(4px)}
+  @keyframes riseIn{
+    to{opacity:1;transform:translateY(0)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    h1{opacity:1;transform:none;animation:none}
+    canvas{transition:none}
+  }
+
+  :root{--gold:#e7c58d;--cream:#f4e8d8;--muted:#c8b7aa;--wine:#24121b}
+  button{font:inherit}
+  .topbar{position:fixed;z-index:3;top:max(3.5%,env(safe-area-inset-top,14px));left:0;right:0;pointer-events:none;opacity:0;transform:translateY(-8px);transition:opacity 1s ease,transform 1s ease}
+  .topbar.visible{opacity:1;transform:translateY(0)}
+  .topbar .eyebrow,.eyebrow{font-family:Georgia,serif;font-size:.58rem;letter-spacing:.32em;color:rgba(231,197,141,.72);text-transform:uppercase}
+  .topbar h1{position:static;left:auto;right:auto;top:auto;margin:.2rem 0 0;font-size:clamp(2.9rem,7vw,4.5rem);opacity:1;transform:none;animation:none}
+  #m{z-index:3;bottom:max(10%,env(safe-area-inset-bottom,28px));font-size:clamp(1.18rem,3vw,1.48rem);max-width:720px;margin:auto;left:0;right:0;color:#f2e5d7;letter-spacing:.035em}
+  .gesture-hint{position:fixed;z-index:3;bottom:max(4.2%,env(safe-area-inset-bottom,12px));left:0;right:0;color:rgba(229,210,191,.55);font:10px/1.4 Georgia,serif;letter-spacing:.18em;text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .8s ease}
+  .gesture-hint.visible{opacity:1}
+  .controls{position:fixed;z-index:5;right:max(18px,env(safe-area-inset-right,18px));top:max(18px,env(safe-area-inset-top,18px));display:flex;gap:9px;opacity:0;pointer-events:none;transition:opacity .8s ease}
+  .controls.visible{opacity:1;pointer-events:auto}
+  .controls button,.close-editor{width:42px;height:42px;border:1px solid rgba(231,197,141,.27);border-radius:50%;background:rgba(13,9,13,.42);backdrop-filter:blur(12px);color:var(--gold);font-size:21px;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+  .controls button:active,.gold-button:active{transform:scale(.96)}
+  .controls button:hover{background:rgba(105,47,63,.45);border-color:rgba(231,197,141,.6)}
+  .intro{position:fixed;z-index:10;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 24px;background:radial-gradient(ellipse at 50% 43%,rgba(65,31,45,.78),rgba(12,8,13,.96) 68%),#09070b;transition:opacity 1.25s ease,visibility 1.25s ease}
+  .intro::before,.intro::after{content:"";position:absolute;inset:12px;border:1px solid rgba(231,197,141,.13);pointer-events:none}
+  .intro::after{inset:19px;border-color:rgba(231,197,141,.055)}
+  .intro.dismissed{opacity:0;visibility:hidden;pointer-events:none}
+  .intro-kicker{font:10px/1.4 Georgia,serif;letter-spacing:.34em;text-transform:uppercase;color:rgba(231,197,141,.76);margin-bottom:22px}
+  .intro-title{font:clamp(4.8rem,16vw,8.2rem)/.95 'Great Vibes',cursive;color:#edd097;text-shadow:0 0 44px rgba(235,202,138,.25);margin-bottom:20px}
+  .intro-copy{font:italic clamp(1.12rem,3.5vw,1.45rem)/1.6 'Cormorant Garamond',Georgia,serif;color:#e8d9ca;letter-spacing:.04em;margin-bottom:36px}
+  .gold-button{border:1px solid rgba(231,197,141,.58);border-radius:999px;padding:13px 24px;background:linear-gradient(135deg,rgba(120,67,68,.78),rgba(56,27,39,.88));color:#f6e5c9;font:11px/1.2 Georgia,serif;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 32px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08);transition:transform .2s,background .2s,border-color .2s}
+  .gold-button:focus-visible,.controls button:focus-visible,.text-button:focus-visible,.close-editor:focus-visible{outline:2px solid #f0d39d;outline-offset:4px}
+  .gold-button:hover{background:linear-gradient(135deg,rgba(145,79,77,.88),rgba(70,32,47,.94));border-color:rgba(231,197,141,.9)}
+  .gold-button span{margin-left:9px;color:#f0d39d}
+  .intro-foot{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));font:9px Georgia,serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(226,205,185,.38)}
+  .editor-backdrop{position:fixed;z-index:20;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,3,6,.76);backdrop-filter:blur(13px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+  .editor-backdrop.open{opacity:1;visibility:visible}
+  .editor{position:relative;width:min(100%,480px);max-height:min(82vh,720px);overflow:auto;text-align:left;padding:30px 24px 24px;border:1px solid rgba(231,197,141,.25);border-radius:18px;background:linear-gradient(155deg,#21151e,#100c12 70%);box-shadow:0 24px 90px rgba(0,0,0,.55)}
+  .editor h2{font:2.7rem/1.1 'Great Vibes',cursive;color:var(--gold);margin:8px 0}
+  .editor-intro{position:static;opacity:1;transform:none;pointer-events:auto;text-align:left;font:italic 1rem/1.45 'Cormorant Garamond',serif;color:var(--muted);padding:0;margin:0 0 18px}
+  .close-editor{position:absolute;right:15px;top:15px;font-size:25px}
+  .message-field{display:block;margin:13px 0}
+  .message-field span{display:block;color:rgba(231,197,141,.75);font:9px Georgia,serif;letter-spacing:.18em;text-transform:uppercase;margin-bottom:7px}
+  .message-field textarea{display:block;width:100%;min-height:68px;resize:vertical;border:1px solid rgba(231,197,141,.18);border-radius:9px;background:rgba(0,0,0,.22);color:#f1e4d5;padding:11px 12px;font:italic 1.05rem/1.4 'Cormorant Garamond',serif;outline:none}
+  .message-field textarea:focus{border-color:rgba(231,197,141,.62)}
+  .editor-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px}
+  .gold-button.compact{padding:11px 18px;font-size:10px}
+  .text-button{border:0;background:none;color:rgba(231,197,141,.72);font:10px Georgia,serif;letter-spacing:.08em;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:8px 0}
+  .saved-status{min-height:16px;margin-top:10px;color:#d7bd92;font:11px Georgia,serif}
+  .toast{position:fixed;z-index:7;left:50%;bottom:calc(16% + env(safe-area-inset-bottom,0px));transform:translate(-50%,8px);opacity:0;pointer-events:none;padding:9px 14px;border:1px solid rgba(231,197,141,.2);border-radius:99px;background:rgba(12,8,13,.75);color:#e9d7bf;font:10px Georgia,serif;letter-spacing:.1em;transition:opacity .25s,transform .25s;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:600px){.topbar{top:max(5%,env(safe-area-inset-top,16px))}.topbar .eyebrow{font-size:8px}.controls button{width:38px;height:38px}.editor{padding:27px 19px 20px}.gesture-hint{font-size:9px}}
+  @media(prefers-reduced-motion:reduce){.intro,.topbar,.gesture-hint,.controls,.editor-backdrop{transition:none}.intro-title{animation:none}}
+
+</style>
+</head>
+<body>
+<div class="intro" id="intro" aria-label="Introduction">
+  <div class="intro-kicker">A little something, made with care</div>
+  <div class="intro-title">For you</div>
+  <div class="intro-copy">Some things are better given quietly.</div>
+  <button class="gold-button" id="beginBtn" type="button">Open your flowers <span aria-hidden="true">✦</span></button>
+  <div class="intro-foot">A small moment, just for you</div>
+</div>
+
+<header class="topbar" id="topbar">
+  <div class="eyebrow">A GIFT, JUST BECAUSE</div>
+  <h1>For you</h1>
+</header>
+<p id="m" aria-live="polite"></p>
+<div class="gesture-hint" id="gestureHint">Drag to turn · Pinch to explore</div>
+<div class="controls" id="controls" aria-label="Bouquet controls">
+  <button type="button" id="resetBtn" aria-label="Reset bouquet view" title="Reset view">↺</button>
+  <button type="button" id="editBtn" aria-label="Edit personal messages" title="Edit messages">✎</button>
+  <button type="button" id="replayBtn" aria-label="Replay the experience" title="Replay">⟲</button>
+</div>
+<div class="editor-backdrop" id="editorBackdrop" aria-hidden="true">
+  <section class="editor" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <button class="close-editor" id="closeEditor" type="button" aria-label="Close">×</button>
+    <div class="eyebrow">MAKE IT YOURS</div>
+    <h2 id="editorTitle">Your words</h2>
+    <p class="editor-intro">Change these messages whenever you like. Tap the bouquet to move between them.</p>
+    <div id="messageFields"></div>
+    <div class="editor-actions">
+      <button class="text-button" id="restoreBtn" type="button">Restore original words</button>
+      <button class="gold-button compact" id="saveBtn" type="button">Save messages</button>
+    </div>
+    <div class="saved-status" id="savedStatus" aria-live="polite"></div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const msgEl = document.getElementById('m');
+  const isFine = window.matchMedia && window.matchMedia('(pointer:fine)').matches;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const defaults = [
+    'I wanted to give you something beautiful.',
+    'A little reminder that you are thought of, always.',
+    'I hope these flowers bring a smile to your day.'
+  ];
+  const storageKey = 'for-you-v2-messages';
+  let notes = defaults.slice();
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (Array.isArray(saved) && saved.length === 3 && saved.every(v => typeof v === 'string')) notes = saved;
+  } catch (_) {}
+  msgEl.textContent = isFine ? 'Take a moment. Turn the bouquet gently.' : 'Take a moment. Turn the bouquet with your finger.';
+  const intro = document.getElementById('intro');
+  const beginBtn = document.getElementById('beginBtn');
+  const topbar = document.getElementById('topbar');
+  const controls = document.getElementById('controls');
+  const gestureHint = document.getElementById('gestureHint');
+  const editorBackdrop = document.getElementById('editorBackdrop');
+  const messageFields = document.getElementById('messageFields');
+  const savedStatus = document.getElementById('savedStatus');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  let revealStartMs = 0;
+  const showToast = text => {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1900);
+  };
+  const renderMessageFields = () => {
+    messageFields.innerHTML = '';
+    notes.forEach((note, i) => {
+      const label = document.createElement('label');
+      label.className = 'message-field';
+      const caption = document.createElement('span');
+      caption.textContent = 'Message ' + (i + 1);
+      const area = document.createElement('textarea');
+      area.maxLength = 180;
+      area.value = note;
+      area.setAttribute('aria-label', 'Message ' + (i + 1));
+      label.append(caption, area);
+      messageFields.appendChild(label);
+    });
+  };
+  renderMessageFields();
+  beginBtn.addEventListener('click', () => {
+    revealStartMs = performance.now();
+    intro.classList.add('dismissed');
+    topbar.classList.add('visible');
+    controls.classList.add('visible');
+    gestureHint.classList.add('visible');
+    msgEl.classList.add('show');
+    setTimeout(() => gestureHint.classList.remove('visible'), 6500);
+  });
+  document.getElementById('editBtn').addEventListener('click', () => {
+    renderMessageFields();
+    savedStatus.textContent = '';
+    editorBackdrop.classList.add('open');
+    editorBackdrop.setAttribute('aria-hidden', 'false');
+  });
+  const closeEditor = () => {
+    editorBackdrop.classList.remove('open');
+    editorBackdrop.setAttribute('aria-hidden', 'true');
+  };
+  document.getElementById('closeEditor').addEventListener('click', closeEditor);
+  editorBackdrop.addEventListener('click', e => { if (e.target === editorBackdrop) closeEditor(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEditor(); });
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    const fields = Array.from(messageFields.querySelectorAll('textarea'));
+    const values = fields.map(el => el.value.trim());
+    if (values.some(value => !value)) { savedStatus.textContent = 'Please complete all three messages, or restore the original words.'; return; }
+    notes = values.slice(0, 3);
+    try { localStorage.setItem(storageKey, JSON.stringify(notes)); } catch (_) {}
+    noteIdx = 0;
+    msgEl.textContent = notes[0];
+    msgEl.classList.add('show');
+    savedStatus.textContent = 'Your words have been saved on this device.';
+    showToast('Your messages are saved');
+    setTimeout(closeEditor, 650);
+  });
+  document.getElementById('restoreBtn').addEventListener('click', () => {
+    notes = defaults.slice();
+    renderMessageFields();
+    savedStatus.textContent = 'Original messages restored. Save to apply them.';
+  });
+
+  if (!window.THREE) {
+    intro.classList.add('dismissed');
+    msgEl.textContent = 'Please connect to the internet and open this again.';
+    msgEl.classList.add('show');
+    return;
+  }
+
+  const T = THREE;
+  const R = Math.random;
+  const PI = Math.PI;
+  const TAU = PI * 2;
+  const GA = 2.399963229728653; // golden angle
+  const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const col = h => new T.Color(h).convertSRGBToLinear();
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  let ren;
+  try {
+    ren = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    intro.classList.add('dismissed');
+    msgEl.textContent = 'This device could not start the 3D view. Try opening the page in an up-to-date browser.';
+    msgEl.classList.add('show');
+    return;
+  }
+
+  ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  ren.outputEncoding = T.sRGBEncoding;
+  ren.toneMapping = T.ACESFilmicToneMapping;
+  ren.toneMappingExposure = 1.2;
+  document.body.prepend(ren.domElement);
+
+  const scene = new T.Scene();
+  const cam = new T.PerspectiveCamera(34, 1, 0.1, 120);
+
+  // --- Procedural winter-evening studio environment map for metallic foil, satin, waxy leaves & dew ---
+  try {
+    const envCanvas = document.createElement('canvas');
+    envCanvas.width = 512;
+    envCanvas.height = 256;
+    const eg = envCanvas.getContext('2d');
+    const bg = eg.createLinearGradient(0, 0, 0, 256);
+    bg.addColorStop(0.0, '#3a3446');
+    bg.addColorStop(0.35, '#271e2a');
+    bg.addColorStop(0.65, '#191118');
+    bg.addColorStop(1.0, '#0a0709');
+    eg.fillStyle = bg;
+    eg.fillRect(0, 0, 512, 256);
+
+    const softbox = (x, y, rx, ry, inner, outer) => {
+      eg.save();
+      eg.translate(x, y);
+      eg.scale(1, ry / rx);
+      const rg = eg.createRadialGradient(0, 0, 0, 0, 0, rx);
+      rg.addColorStop(0, inner);
+      rg.addColorStop(0.45, outer);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      eg.fillStyle = rg;
+      eg.beginPath();
+      eg.arc(0, 0, rx, 0, TAU);
+      eg.fill();
+      eg.restore();
+    };
+    // Warm candlelit soft key
+    softbox(135, 68, 92, 62, 'rgba(255,232,196,0.95)', 'rgba(235,180,120,0.28)');
+    // Cool silvery moonlight rim
+    softbox(392, 58, 108, 60, 'rgba(195,220,255,0.88)', 'rgba(110,145,205,0.22)');
+    // Subtle overhead fill strip
+    softbox(260, 28, 130, 32, 'rgba(255,244,230,0.52)', 'rgba(180,160,150,0.12)');
+    // Gentle burgundy bounce from beneath
+    softbox(256, 224, 160, 48, 'rgba(110,28,40,0.34)', 'rgba(40,10,18,0)');
+
+    const envTex = new T.CanvasTexture(envCanvas);
+    envTex.mapping = T.EquirectangularReflectionMapping;
+    envTex.encoding = T.sRGBEncoding;
+    const pmrem = new T.PMREMGenerator(ren);
+    pmrem.compileEquirectangularShader();
+    scene.environment = pmrem.fromEquirectangular(envTex).texture;
+    envTex.dispose();
+    pmrem.dispose();
+  } catch (e) { /* graceful fallback to direct lights */ }
+
+  // --- Atmospheric winter-night lighting ---
+  scene.add(new T.HemisphereLight(0xd9d4e8, 0x261015, 0.56));
+  const addDir = (c, i, x, y, z) => {
+    const l = new T.DirectionalLight(c, i);
+    l.position.set(x, y, z);
+    scene.add(l);
+    return l;
+  };
+  addDir(0xffe7c8, 1.05, -4.5, 6.2, 5.2); // warm key light
+  addDir(0xaec8f2, 0.72, 5.2, 4.4, -5.0); // cool winter moonlight rim separates dark wrap from sky
+  addDir(0xffd7c2, 0.28, 2.2, -1.8, 5.6); // subtle gentle front fill to lift inner folds
+
+  const warmGlow = new T.PointLight(0xffb88c, 0.42, 12, 2);
+  warmGlow.position.set(-1.8, 2.1, 3.6);
+  scene.add(warmGlow);
+
+  // --- Deterministic pseudo-random helper for repeatable organic details ---
+  let _seed = 1337;
+  const srand = () => {
+    _seed = (_seed * 16807) % 2147483647;
+    return (_seed - 1) / 2147483646;
+  };
+
+  // --- Geometry & texture helpers ---
+  function sheet(nu, nv, fn, mat, swapUv) {
+    const g = new T.PlaneGeometry(1, 1, nu, nv);
+    const p = g.attributes.position;
+    const uv = g.attributes.uv;
+    const c = [];
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * 2;
+      const v = p.getY(i) + 0.5;
+      const res = fn(u, v);
+      const pt = res[0];
+      p.setXYZ(i, pt[0], pt[1], pt[2]);
+      if (res[1]) c.push(res[1].r, res[1].g, res[1].b);
+      if (swapUv) uv.setXY(i, v, (u + 1) * 0.5);
+    }
+    if (c.length) g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    g.computeVertexNormals();
+    return mat ? new T.Mesh(g, mat) : g;
+  }
+
+  function mergeGeos(geos) {
+    const pos = [], norm = [], uvs = [], cols = [], idx = [];
+    let hasCol = geos.every(q => !!q.attributes.color);
+    let base = 0;
+    for (let gi = 0; gi < geos.length; gi++) {
+      const q = geos[gi];
+      const pa = q.attributes.position.array;
+      const na = q.attributes.normal.array;
+      const ua = q.attributes.uv.array;
+      for (let j = 0; j < pa.length; j++) pos.push(pa[j]);
+      for (let j = 0; j < na.length; j++) norm.push(na[j]);
+      for (let j = 0; j < ua.length; j++) uvs.push(ua[j]);
+      if (hasCol) {
+        const ca = q.attributes.color.array;
+        for (let j = 0; j < ca.length; j++) cols.push(ca[j]);
+      }
+      if (q.index) {
+        const ia = q.index.array;
+        for (let j = 0; j < ia.length; j++) idx.push(ia[j] + base);
+      } else {
+        for (let j = 0; j < q.attributes.position.count; j++) idx.push(base + j);
+      }
+      base += q.attributes.position.count;
+      q.dispose();
+    }
+    const out = new T.BufferGeometry();
+    out.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new T.Float32BufferAttribute(norm, 3));
+    out.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+    if (hasCol) out.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    out.setIndex(idx);
+    return out;
+  }
+
+  function makeTex(size, draw, isColor) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    draw(c.getContext('2d'), size);
+    const t = new T.CanvasTexture(c);
+    t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy());
+    if (isColor) t.encoding = T.sRGBEncoding;
+    return t;
+  }
+
+  function speck(g, s, n, a) {
+    for (let i = 0; i < n; i++) {
+      const v = srand() < 0.5 ? 0 : 255;
+      g.fillStyle = `rgba(${v},${v},${v},${srand() * a})`;
+      g.fillRect(srand() * s, srand() * s, 1.4, 1.4);
+    }
+  }
+
+  // Velvet rose petal veins + cellular texture
+  const veins = makeTex(512, (g, s) => {
+    g.fillStyle = '#e8e8e8';
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 190; i++) {
+      const x = srand() * 680 - 84;
+      const bright = i % 3 === 0;
+      g.strokeStyle = bright
+        ? `rgba(255,255,255,${0.12 + srand() * 0.24})`
+        : `rgba(55,40,45,${0.05 + srand() * 0.10})`;
+      g.lineWidth = 0.5 + srand() * 1.9;
+      g.beginPath();
+      g.moveTo(s * 0.5, s + 28);
+      g.quadraticCurveTo(s * 0.5 + (x - s * 0.5) * 0.72, s * 0.62, x, -20);
+      g.stroke();
+    }
+    speck(g, s, 18000, 0.09);
+    // Subtle velvety shading into petal attachment base
+    const d = g.createLinearGradient(0, s, 0, 0);
+    d.addColorStop(0, 'rgba(0,0,0,0.5)');
+    d.addColorStop(0.45, 'rgba(0,0,0,0.08)');
+    d.addColorStop(1, 'rgba(255,255,255,0.05)');
+    g.fillStyle = d;
+    g.fillRect(0, 0, s, s);
+  }, false);
+
+  // Fine matte cotton/linen florist paper texture
+  const paperBump = makeTex(512, (g, s) => {
+    g.fillStyle = '#dadada';
+    g.fillRect(0, 0, s, s);
+    // Subtle soft mottled fiber patches
+    for (let i = 0; i < 420; i++) {
+      const x = srand() * s, y = srand() * s, r = 8 + srand() * 26;
+      const v = srand() < 0.5 ? 0 : 255;
+      g.fillStyle = `rgba(${v},${v},${v},0.024)`;
+      g.beginPath();
+      g.arc(x, y, r, 0, TAU);
+      g.fill();
+    }
+    // Delicate cross-linen weave
+    g.lineWidth = 1;
+    for (let y = 0; y < s; y += 3) {
+      g.strokeStyle = y % 6 ? 'rgba(0,0,0,0.032)' : 'rgba(255,255,255,0.028)';
+      g.beginPath(); g.moveTo(0, y); g.lineTo(s, y); g.stroke();
+    }
+    for (let x = 0; x < s; x += 3) {
+      g.strokeStyle = x % 6 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.028)';
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, s); g.stroke();
+    }
+    speck(g, s, 26000, 0.085);
+  }, false);
+
+  // Deep velvet burgundy-crimson silk satin ribbon with delicate brushed gold stitched edges
+  const satinTex = makeTex(512, (g, s) => {
+    const gr = g.createLinearGradient(0, 0, s, 0);
+    gr.addColorStop(0.0, '#3a0612');
+    gr.addColorStop(0.14, '#5e0d20');
+    gr.addColorStop(0.5, '#82162f');
+    gr.addColorStop(0.86, '#5e0d20');
+    gr.addColorStop(1.0, '#3a0612');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, s, s);
+    // Subtle silk satin weave threads
+    for (let y = 0; y < s; y += 2) {
+      g.fillStyle = y % 4 ? 'rgba(255,205,215,0.05)' : 'rgba(20,0,6,0.07)';
+      g.fillRect(0, y, s, 1);
+    }
+    // Delicate brushed gold stitched edge trim
+    [22, s - 22].forEach(x => {
+      g.strokeStyle = 'rgba(224,188,112,0.92)';
+      g.lineWidth = 5;
+      g.setLineDash([12, 5]);
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, s); g.stroke();
+      g.setLineDash([]);
+      g.strokeStyle = 'rgba(65,12,18,0.45)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x + (x < s / 2 ? 6 : -6), 0); g.lineTo(x + (x < s / 2 ? 6 : -6), s); g.stroke();
+    });
+  }, true);
+
+  // Leaf texture with central midrib and herringbone veins
+  const leafTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#cfcfcf';
+    g.fillRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(255,255,255,0.45)';
+    g.lineWidth = 5;
+    g.beginPath(); g.moveTo(s * 0.5, s); g.lineTo(s * 0.5, 0); g.stroke();
+    for (let i = 1; i < 9; i++) {
+      const y = s - i * (s / 9.2);
+      g.strokeStyle = 'rgba(255,255,255,0.22)';
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(s * 0.5, y); g.quadraticCurveTo(s * 0.28, y - 14, s * 0.08, y - 30); g.stroke();
+      g.beginPath(); g.moveTo(s * 0.5, y); g.quadraticCurveTo(s * 0.72, y - 14, s * 0.92, y - 30); g.stroke();
+    }
+    speck(g, s, 4000, 0.07);
+  }, false);
+
+  // Soft brushed gold foil micro-bump
+  const goldBump = makeTex(256, (g, s) => {
+    g.fillStyle = '#888';
+    g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 1200; i++) {
+      const v = srand() < 0.5 ? 105 : 165;
+      g.strokeStyle = `rgba(${v},${v},${v},0.16)`;
+      g.lineWidth = 1;
+      const y = srand() * s;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(s, y + (srand() - 0.5) * 4); g.stroke();
+    }
+  }, false);
+
+  // --- Materials ---
+  const petalMat = new T.MeshPhysicalMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 0.78,
+    metalness: 0.0,
+    sheen: col('#6b1323'), // Color required in Three.js r128
+    map: veins,
+    bumpMap: veins,
+    bumpScale: 0.014,
+  });
+
+  const foliageMat = new T.MeshPhysicalMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: 0.44,
+    metalness: 0.02,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.35,
+    map: leafTex,
+    bumpMap: leafTex,
+    bumpScale: 0.018,
+  });
+
+  const foilMat = new T.MeshStandardMaterial({
+    color: col('#d8b878'),
+    metalness: 0.88,
+    roughness: 0.26,
+    emissive: col('#241908'),
+    bumpMap: goldBump,
+    bumpScale: 0.005,
+  });
+
+  const satinMat = new T.MeshPhysicalMaterial({
+    color: 0xffffff,
+    map: satinTex,
+    metalness: 0.14,
+    roughness: 0.32,
+    clearcoat: 0.2,
+    clearcoatRoughness: 0.42,
+    sheen: col('#c23c58'),
+    side: T.DoubleSide,
+  });
+
+  const makePaperMat = (hex, rough = 0.94, bump = 0.018) => new T.MeshStandardMaterial({
+    color: col(hex),
+    vertexColors: true,
+    side: T.DoubleSide,
+    roughness: rough,
+    metalness: 0.02,
+    map: paperBump,
+    bumpMap: paperBump,
+    bumpScale: bump,
+  });
+
+  const dewMat = new T.MeshPhysicalMaterial({
+    color: col('#fff5f7'),
+    roughness: 0.04,
+    metalness: 0.08,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.03,
+    transparent: true,
+    opacity: 0.72,
+    envMapIntensity: 1.8,
+  });
+
+  const gypMat = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.72,
+    metalness: 0.0,
+    emissive: col('#1a1612'),
+  });
+
+  const twigMat = new T.MeshStandardMaterial({
+    color: col('#2a3b29'),
+    roughness: 0.84,
+    metalness: 0.0,
+  });
+
+  const stemCutMat = new T.MeshStandardMaterial({
+    color: col('#8a7a5e'),
+    roughness: 0.9,
+  });
+
+  // --- Sculpted Hybrid-Tea Rose Geometry ---
+  function buildRoseGeo(darkHex, midHex, lipHex, petalCount, tight, seed) {
+    const A = col(darkHex);
+    const B = col(midHex);
+    const C = col(lipHex);
+    const geos = [];
+    const nu = tight ? 6 : 8;
+    const nv = tight ? 7 : 9;
+
+    for (let i = 0; i < petalCount; i++) {
+      const t = i / (petalCount - 1);
+      const phi = i * GA + seed * 1.1;
+      const rad = tight
+        ? 0.026 + Math.pow(t, 1.32) * 0.25
+        : 0.028 + Math.pow(t, 1.18) * 0.50;
+      const H = tight ? 0.78 - t * 0.10 : 0.88 - t * 0.25;
+      const half = tight ? 1.55 - t * 0.35 : 1.68 - t * 0.54;
+      const wob = seed * 9.7 + i * 2.13;
+
+      const pg = sheet(nu, nv, (u, v) => {
+        const w = 0.20 + 0.82 * Math.sin(Math.pow(v, 0.78) * 2.42);
+        const a = phi + u * half * w;
+        const centerPoint = Math.pow(Math.max(0, 1 - u * u), 1.45);
+        const inCurl = tight
+          ? (1 - t * 0.7) * Math.pow(v, 2.4) * 0.085
+          : Math.max(0, 1 - t / 0.26) * Math.pow(v, 2.8) * 0.048;
+        const lipFactor = tight ? 0.18 : 0.52;
+        const lip = Math.pow(v, 4.1) * Math.pow(t, 0.92) * lipFactor * (0.64 + 0.38 * centerPoint);
+        const ruffle = Math.sin(u * 4.3 + wob) * Math.pow(v, 2.4) * (0.012 + 0.020 * t);
+
+        const r = Math.max(0.006, rad * Math.pow(Math.sin(v * 1.5708), 0.62) - inCurl + lip * 0.30 + ruffle);
+        const y =
+          H * Math.pow(v, 1.38) -
+          lip * 0.21 -
+          u * u * Math.pow(v, 1.2) * (0.095 + 0.045 * t) +
+          centerPoint * Math.pow(v, 2.6) * (0.042 + 0.028 * t) -
+          t * (tight ? 0.07 : 0.13);
+
+        const k = A.clone().lerp(B, Math.min(1, Math.pow(v, 1.45) * 0.86 + t * 0.16 + (i % 3) * 0.025));
+        if (v > 0.72) {
+          k.lerp(C, Math.pow((v - 0.72) / 0.28, 1.55) * (0.28 + 0.32 * t));
+        }
+        // Subtle inner-heart ambient occlusion
+        const ao = 0.50 + 0.50 * Math.min(1, t * 0.72 + v * 0.68);
+        k.multiplyScalar(ao);
+
+        return [[r * Math.cos(a), y, r * Math.sin(a)], k];
+      });
+      geos.push(pg);
+    }
+    return mergeGeos(geos);
+  }
+
+  // Pointed dark-olive calyx / sepals sitting beneath each rose & bud
+  function buildCalyxGeo(isBud) {
+    const geos = [];
+    const baseC = col('#142314');
+    const tipC = col('#2b4225');
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + 0.3;
+      const g = sheet(3, 5, (u, v) => {
+        const w = (1 - v) * Math.sin(Math.pow(v, 0.35) * PI) * 0.19;
+        const ang = a + u * w;
+        const len = isBud ? 0.44 : 0.66;
+        const r = isBud
+          ? 0.06 + Math.sin(v * 1.4) * 0.16 + Math.pow(v, 3) * 0.06
+          : 0.08 + v * len;
+        const y = isBud
+          ? -0.05 + v * 0.48 - Math.pow(v, 3) * 0.06
+          : -0.04 - Math.sin(v * 1.9) * 0.12 - v * 0.16;
+        return [[r * Math.cos(ang), y, r * Math.sin(ang)], baseC.clone().lerp(tipC, v)];
+      });
+      geos.push(g);
+    }
+    return mergeGeos(geos);
+  }
+
+  // Curved rose leaf with subtle midrib crease & gently toothed outline
+  function buildLeafGeo() {
+    const baseC = col('#0e1c11');
+    const midC = col('#19331e');
+    const tipC = col('#284b2c');
+    return sheet(6, 8, (u, v) => {
+      const tooth = 1 + Math.sin(v * 28) * 0.055 * Math.sin(v * PI);
+      const halfW = Math.sin(Math.pow(v, 0.72) * PI) * 0.28 * tooth;
+      const x = u * halfW;
+      const z = v * 0.96;
+      const midrib = Math.abs(u) * 0.045 * Math.sin(v * PI);
+      const droop = -Math.pow(v, 2.0) * 0.24;
+      const y = droop + midrib;
+      const k = baseC.clone().lerp(midC, v).lerp(tipC, Math.pow(v, 2.2) * 0.6 + Math.abs(u) * 0.25);
+      return [[x, y, z], k];
+    });
+  }
+
+  // Delicate tiny baby's-breath floret (tiny layered ivory cluster puff)
+  function buildFloretGeo() {
+    const white = col('#f5efe6');
+    const center = col('#cfc4a5');
+    const geos = [];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      const p = new T.SphereGeometry(0.036, 5, 4);
+      p.scale(1.0, 0.55, 1.3);
+      p.rotateY(-a);
+      p.translate(Math.cos(a) * 0.036, 0.008, Math.sin(a) * 0.036);
+      const ca = [];
+      for (let j = 0; j < p.attributes.position.count; j++) ca.push(white.r, white.g, white.b);
+      p.setAttribute('color', new T.Float32BufferAttribute(ca, 3));
+      geos.push(p);
+    }
+    const core = new T.SphereGeometry(0.022, 5, 4);
+    const ca = [];
+    for (let j = 0; j < core.attributes.position.count; j++) ca.push(center.r, center.g, center.b);
+    core.setAttribute('color', new T.Float32BufferAttribute(ca, 3));
+    geos.push(core);
+    return mergeGeos(geos);
+  }
+
+  // --- Bouquet Root & Paper Profile (shared for zero-clip containment) ---
+  const bq = new T.Group();
+  scene.add(bq);
+
+  const WAIST_Y = -1.78;
+  const Z_SQUASH = 0.86;
+
+  function rProfile(dy, layer = 0) {
+    if (dy >= 0) {
+      const s = dy / 3.5;
+      const flare = 1.68 * (1 - Math.exp(-Math.pow(s, 1.50) * 1.48));
+      return 0.43 + layer + 0.26 * dy + flare * (1 + layer * 0.45);
+    }
+    const f = Math.min(1.25, -dy / 1.48);
+    return 0.43 + layer + 0.65 * Math.pow(f, 0.90);
+  }
+
+  // Clamp any 3D point strictly inside the inner wine tissue wall (accounting for tissue ruffle)
+  function clampInsidePaper(p, margin = 0.22) {
+    const rEll = Math.hypot(p.x, p.z / Z_SQUASH);
+    const maxR = Math.max(0.15, rProfile(p.y - WAIST_Y, 0.008) * 0.93 - margin);
+    if (rEll > maxR) {
+      const scale = maxR / rEll;
+      p.x *= scale;
+      p.z *= scale;
+    }
+    return p;
+  }
+
+  // --- Build rose prototypes & populate via InstancedMesh (massive mobile speedup) ---
+  const roseProtos = [
+    buildRoseGeo('#250006', '#b80f26', '#df253c', 25, false, 0.3),
+    buildRoseGeo('#31010a', '#cf152d', '#ee3147', 25, false, 1.9),
+    buildRoseGeo('#1f0005', '#9e0a1f', '#c71b31', 25, false, 3.4),
+  ];
+  const budProto = buildRoseGeo('#260006', '#b00d24', '#db2238', 15, true, 0.8);
+  const roseCalyxProto = buildCalyxGeo(false);
+  const budCalyxProto = buildCalyxGeo(true);
+  const leafProto = buildLeafGeo();
+  const floretProto = buildFloretGeo();
+
+  const fullRecords = [[], [], []];
+  const budRecords = [];
+  const roseCalyxRecs = [];
+  const budCalyxRecs = [];
+  const dewPositions = [];
+  const dummy = new T.Object3D();
+  const up = V(0, 1, 0);
+
+  function addBloom(x, y, z, size, delay, isBud, aoShade) {
+    const pos = V(x, y, z);
+    const margin = (isBud ? 0.36 : 0.72) * size;
+    clampInsidePaper(pos, margin);
+    const dir = V(pos.x * 0.44, 1.0, pos.z * 0.48 + 0.10).normalize();
+    const quat = new T.Quaternion().setFromUnitVectors(up, dir);
+    quat.multiply(new T.Quaternion().setFromAxisAngle(up, srand() * TAU));
+    const rec = {
+      pos,
+      dir,
+      quat,
+      size,
+      delay,
+      ao: aoShade,
+      spin: 0.38 + srand() * 0.25,
+    };
+    if (isBud) {
+      budRecords.push(rec);
+      budCalyxRecs.push({ pos: pos.clone().addScaledVector(dir, -0.02), dir, quat, size: size * 1.1, delay, spin: rec.spin });
+    } else {
+      const idx = (fullRecords[0].length + fullRecords[1].length + fullRecords[2].length) % 3;
+      fullRecords[idx].push(rec);
+      roseCalyxRecs.push({ pos: pos.clone().addScaledVector(dir, -0.02), dir, quat, size: size * 0.96, delay, spin: rec.spin });
+      // Occasionally perch a delicate dewdrop on front/crown petals
+      if (pos.y > 1.25 && pos.z > -0.3 && srand() < 0.52 && dewPositions.length < 36) {
+        const dp = pos.clone()
+          .addScaledVector(dir, size * 0.42)
+          .add(V((srand() - 0.5) * size * 0.44, size * 0.14, (srand() - 0.5) * size * 0.44));
+        dewPositions.push({ pos: dp, scale: 0.026 + srand() * 0.022, delay: delay + 0.9 });
+      }
+    }
+  }
+
+  // Main lush rose dome
+  const domeRings = (n, radius, top, drop, sizeBase, turn, isBud) => {
+    for (let i = 0; i < n; i++) {
+      const f = (i + 0.42) / n;
+      const r = radius * Math.sqrt(f);
+      const a = i * GA + turn;
+      const x = Math.sin(a) * r;
+      const z = Math.cos(a) * r * 0.85;
+      const y = top - r * r * drop + (srand() - 0.5) * 0.09;
+      const ao = clamp(0.76 + (y - 0.55) * 0.22 + (srand() - 0.5) * 0.10, 0.66, 1.08);
+      const delay = r * 0.26 + (isBud ? 0.35 : 0.05) + srand() * 0.22;
+      addBloom(x, y, z, sizeBase + srand() * 0.09, delay, isBud, ao);
+    }
+  };
+
+  // Crown + main dome roses
+  domeRings(48, 1.72, 2.08, 0.26, 0.52, 0.0, false);
+  // Lower cascading skirt of roses nestled cleanly inside the wine tissue cuff
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU + 0.15;
+    // Slight dip in front for generous cascade inside wine tissue
+    const frontBias = Math.max(0, Math.cos(a));
+    const r = 1.48 + frontBias * 0.06 + (srand() - 0.5) * 0.10;
+    const x = Math.sin(a) * r;
+    const z = Math.cos(a) * r * 0.85;
+    const y = 1.24 - frontBias * 0.14 + (srand() - 0.5) * 0.08;
+    addBloom(x, y, z, 0.47 + srand() * 0.08, 0.55 + srand() * 0.3, false, 0.72 + frontBias * 0.18);
+  }
+  // Tight spiral rosebuds framing edges & tucked between outer roses
+  domeRings(30, 1.82, 1.92, 0.22, 0.30, 2.1, true);
+
+  // Create InstancedMeshes for blooms
+  const animatedInsts = [];
+  function createInst(geo, mat, recs, castAo) {
+    const im = new T.InstancedMesh(geo, mat, recs.length);
+    im.frustumCulled = false;
+    recs.forEach((r, i) => {
+      dummy.position.copy(r.pos);
+      dummy.quaternion.copy(r.quat);
+      dummy.scale.setScalar(r.size);
+      dummy.updateMatrix();
+      im.setMatrixAt(i, dummy.matrix);
+      if (castAo) {
+        const s = r.ao;
+        im.setColorAt(i, new T.Color(s, s * 0.96, s * 0.96));
+      }
+    });
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    bq.add(im);
+    animatedInsts.push({ im, recs });
+    return im;
+  }
+
+  for (let i = 0; i < 3; i++) createInst(roseProtos[i], petalMat, fullRecords[i], true);
+  createInst(budProto, petalMat, budRecords, true);
+  createInst(roseCalyxProto, foliageMat, roseCalyxRecs, false);
+  createInst(budCalyxProto, foliageMat, budCalyxRecs, false);
+
+  // Waxy dark rose leaves tucked upward inside the paper collar
+  const leafRecs = [];
+  for (let i = 0; i < 38; i++) {
+    const a = (i / 38) * TAU + (srand() - 0.5) * 0.08;
+    const tier = i % 2;
+    const r = tier ? 1.50 + srand() * 0.16 : 1.32 + srand() * 0.14;
+    const x = Math.sin(a) * r;
+    const z = Math.cos(a) * r * 0.85;
+    const y = (tier ? 1.32 : 1.08) + (srand() - 0.5) * 0.10;
+    const pos = clampInsidePaper(V(x, y, z), 0.34);
+    const outward = V(Math.sin(a) * 0.72, tier ? 0.78 : 0.62, Math.cos(a) * 0.62).normalize();
+    dummy.position.copy(pos);
+    dummy.lookAt(pos.x + outward.x, pos.y + outward.y, pos.z + outward.z);
+    dummy.rotateZ((srand() - 0.5) * 0.4);
+    const sz = 0.48 + srand() * 0.18;
+    leafRecs.push({
+      pos,
+      dir: outward,
+      quat: dummy.quaternion.clone(),
+      size: sz,
+      delay: 0.32 + srand() * 0.45,
+      spin: 0.12,
+    });
+  }
+  const leafInst = createInst(leafProto, foliageMat, leafRecs, false);
+
+  // Delicate airy Baby's Breath (gypsophila) sprays peeking around perimeter & gaps
+  const floretRecs = [];
+  const twigGeos = [];
+  const sprayCount = 19;
+  for (let i = 0; i < sprayCount; i++) {
+    const a = (i / sprayCount) * TAU + (srand() - 0.5) * 0.18;
+    const r = i % 3 === 0 ? 1.15 + srand() * 0.45 : 1.68 + srand() * 0.34;
+    const x = Math.sin(a) * r;
+    const z = Math.cos(a) * r * 0.85;
+    const yBase = i % 3 === 0 ? 1.72 : 1.38;
+    const origin = clampInsidePaper(V(x * 0.74, yBase - 0.40, z * 0.74), 0.26);
+    const branchCount = 4 + Math.floor(srand() * 3);
+    for (let b = 0; b < branchCount; b++) {
+      const tip = clampInsidePaper(V(
+        x + (srand() - 0.5) * 0.40,
+        yBase + 0.26 + srand() * 0.38,
+        z + (srand() - 0.5) * 0.36
+      ), 0.18);
+      const mid = clampInsidePaper(origin.clone().lerp(tip, 0.5).add(V((srand() - 0.5) * 0.10, 0.08, (srand() - 0.5) * 0.10)), 0.20);
+      twigGeos.push(new T.TubeGeometry(new T.CatmullRomCurve3([origin, mid, tip]), 6, 0.0085, 4, false));
+
+      // Cluster 2–3 tiny ivory florets at each sprig tip
+      const fc = 2 + (srand() < 0.65 ? 1 : 0);
+      for (let f = 0; f < fc; f++) {
+        const fp = clampInsidePaper(tip.clone().add(V((srand() - 0.5) * 0.14, (srand() - 0.5) * 0.12, (srand() - 0.5) * 0.14)), 0.14);
+        const q = new T.Quaternion().setFromEuler(new T.Euler(srand() * TAU, srand() * TAU, srand() * TAU));
+        floretRecs.push({
+          pos: fp,
+          dir: V(0, 1, 0),
+          quat: q,
+          size: 0.78 + srand() * 0.42,
+          delay: 0.68 + srand() * 0.55,
+          spin: 0.0,
+        });
+      }
+    }
+  }
+  const twigMesh = new T.Mesh(mergeGeos(twigGeos), twigMat);
+  bq.add(twigMesh);
+
+  const gypInst = new T.InstancedMesh(floretProto, gypMat, floretRecs.length);
+  gypInst.frustumCulled = false;
+  floretRecs.forEach((r, i) => {
+    dummy.position.copy(r.pos);
+    dummy.quaternion.copy(r.quat);
+    dummy.scale.setScalar(r.size);
+    dummy.updateMatrix();
+    gypInst.setMatrixAt(i, dummy.matrix);
+  });
+  gypInst.instanceMatrix.needsUpdate = true;
+  bq.add(gypInst);
+  animatedInsts.push({ im: gypInst, recs: floretRecs });
+
+  // Tiny translucent dewdrops sitting gently on selected rose petals
+  const dewGeo = new T.SphereGeometry(1, 10, 8);
+  dewGeo.scale(1, 0.72, 1);
+  const dewInst = new T.InstancedMesh(dewGeo, dewMat, dewPositions.length);
+  dewInst.frustumCulled = false;
+  const dewRecs = dewPositions.map(d => ({
+    pos: d.pos,
+    dir: up,
+    quat: new T.Quaternion(),
+    size: d.scale,
+    delay: d.delay,
+    spin: 0,
+  }));
+  dewInst.instanceMatrix.needsUpdate = true;
+  bq.add(dewInst);
+  animatedInsts.push({ im: dewInst, recs: dewRecs });
+
+  // --- Sculpted Luxury Florist Wrapping Paper & Zero-Clip Waist Profile ---
+
+  function wrapSheet(c, half, peak, high, low, layer, hex, edgeTop, sideEdge) {
+    const baseC = col('#ffffff');
+    const shadeLow = col('#645e66'); // deeper crevice AO tucked into pinched waist
+    const at = (u, v) => {
+      const den = u < peak ? Math.max(1e-4, peak + 1) : Math.max(1e-4, 1 - peak);
+      const d = clamp(u < peak ? (peak - u) / den : (u - peak) / den, 0, 1);
+      const top = low + (high - low) * Math.pow(1 - d, 1.32);
+      const y = WAIST_Y + (top - WAIST_Y) * v;
+      const dy = y - WAIST_Y;
+      const a = c + u * half * (0.42 + 0.58 * Math.pow(v, 0.86));
+      const wave = Math.sin(u * 4.2 + c * 2.1) * 0.042 + Math.sin(u * 8.4 + c) * 0.014;
+      const crease = (Math.abs(((u * 1.5 + 0.25) % 1 + 1) % 1 - 0.5) - 0.25) * 0.072;
+      const r =
+        rProfile(dy, layer * (0.4 + 0.6 * v)) * (1 + (wave + crease) * Math.pow(v, 1.15)) +
+        Math.pow(v, 5.0) * (1 - d) * 0.16;
+      const shade = 0.66 + 0.34 * Math.pow(v, 0.72) + (wave + crease) * 1.4 * v;
+      const k = shadeLow.clone().lerp(baseC, clamp(shade, 0, 1));
+      return [[Math.sin(a) * r, y, Math.cos(a) * r * Z_SQUASH], k];
+    };
+    bq.add(sheet(56, 20, at, makePaperMat(hex, 0.94, 0.018)));
+
+    if (edgeTop) {
+      const pts = [];
+      for (let i = 0; i <= 96; i++) {
+        const pt = at(i / 48 - 1, 1)[0];
+        pts.push(V(pt[0] * 1.002, pt[1] + 0.004, pt[2] * 1.002));
+      }
+      bq.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 110, 0.0105, 6, false), foilMat));
+    }
+    if (sideEdge) {
+      const pts = [];
+      for (let i = 0; i <= 36; i++) {
+        const v = 0.22 + (i / 36) * 0.78;
+        const pt = at(sideEdge, v)[0];
+        pts.push(V(pt[0] * 1.003, pt[1] + 0.002, pt[2] * 1.003));
+      }
+      bq.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 48, 0.0085, 6, false), foilMat));
+    }
+  }
+
+  // Deep velvet wine tissue collar wrapping smoothly around the entire bouquet
+  const tissueWineMat = makePaperMat('#4f0b1a', 0.98, 0.022);
+  bq.add(sheet(120, 16, (u, v) => {
+    const a = u * PI;
+    const backBias = 0.5 - 0.5 * Math.cos(a); // 1 at back (-Z), 0 at front (+Z)
+    const ruffle = Math.sin(a * 11) * 0.08 + Math.sin(a * 7 + 1.1) * 0.06;
+    const top = 1.24 + backBias * 0.92 + ruffle;
+    const y = WAIST_Y + (top - WAIST_Y) * v;
+    const r = rProfile(y - WAIST_Y, 0.008) * (1 + Math.sin(a * 13) * 0.032 * v + Math.cos(a * 9) * 0.02 * v);
+    const s = 0.60 + 0.40 * Math.pow(v, 0.8);
+    return [[Math.sin(a) * r, y, Math.cos(a) * r * Z_SQUASH], new T.Color(s, s * 0.95, s * 0.96)];
+  }, tissueWineMat));
+
+  // Whisper of soft muted parchment-champagne tissue peeking just behind wine collar
+  const tissueIvoryMat = makePaperMat('#9f8e79', 0.96, 0.016);
+  bq.add(sheet(84, 14, (u, v) => {
+    const a = PI + u * 2.15;
+    const arch = Math.cos(u * PI * 0.5);
+    const ruffle = Math.sin(u * 14) * 0.075 + Math.cos(u * 9) * 0.04;
+    const top = 1.48 + arch * 0.98 + ruffle;
+    const y = WAIST_Y + (top - WAIST_Y) * v;
+    const r = rProfile(y - WAIST_Y, 0.024) * (1 + Math.sin(u * 15) * 0.028 * v);
+    const s = 0.55 + 0.45 * Math.pow(v, 0.85);
+    return [[Math.sin(a) * r, y, Math.cos(a) * r * Z_SQUASH], new T.Color(s, s, s * 0.96)];
+  }, tissueIvoryMat));
+
+  // Layered matte obsidian-charcoal florist sheets with crisp brushed champagne gold foil rims
+  wrapSheet(PI,     0.98,  0.00, 3.04, 1.15, 0.042, '#27262d', true, 0);
+  wrapSheet(2.14,   0.88,  0.18, 2.60, 0.84, 0.056, '#212026', true, 0);
+  wrapSheet(-2.14,  0.88, -0.18, 2.60, 0.84, 0.066, '#212026', true, 0);
+  wrapSheet(1.38,   0.82,  0.28, 2.08, 0.56, 0.076, '#29282f', true, 0);
+  wrapSheet(-1.38,  0.82, -0.28, 2.08, 0.56, 0.084, '#29282f', true, 0);
+  wrapSheet(-0.74,  1.06, -0.50, 1.32, -0.14, 0.092, '#2c2b33', true, 1);
+  wrapSheet(0.74,   1.06,  0.50, 1.32, -0.14, 0.102, '#24232a', true, -1);
+
+  // Seamless pleated flared skirt beneath the cinched ribbon waist (using exact PI so zero seam!)
+  bq.add(sheet(110, 14, (u, v) => {
+    const a = u * PI;
+    const f = 1 - v;
+    const pleat = Math.sin(a * 7) * 0.13 + Math.cos(a * 4 + 0.6) * 0.07;
+    const r = (0.45 + 0.68 * Math.pow(f, 0.90)) * (1 + pleat * f);
+    const y = WAIST_Y - 1.48 * f + f * 0.24 * (0.5 + 0.5 * Math.cos(a * 7));
+    const s = 0.55 + 0.45 * v;
+    return [[Math.sin(a) * r, y, Math.cos(a) * r * Z_SQUASH], new T.Color(s, s, s)];
+  }, makePaperMat('#25242b', 0.95, 0.02)));
+
+  // Inner dark shadow collar inside skirt bottom so upward glances see depth, never empty void
+  const plug = new T.Mesh(
+    new T.ConeGeometry(0.68, 0.9, 28, 1, false),
+    new T.MeshBasicMaterial({ color: 0x09080b, side: T.DoubleSide })
+  );
+  plug.position.y = WAIST_Y - 0.55;
+  plug.scale.z = Z_SQUASH;
+  bq.add(plug);
+
+  // Hand-bundled woody green cut stems peeking subtly out the bottom of the flared paper cone
+  const stemGeos = [];
+  const capGeos = [];
+  for (let i = 0; i < 13; i++) {
+    const a = (i / 13) * TAU + srand() * 0.35;
+    const rr = i < 3 ? 0.05 + srand() * 0.08 : 0.16 + srand() * 0.18;
+    const top = V(Math.sin(a) * rr * 0.35, WAIST_Y - 0.15, Math.cos(a) * rr * 0.35);
+    const endY = WAIST_Y - 1.46 - srand() * 0.34;
+    const end = V(Math.sin(a) * rr * 1.15, endY, Math.cos(a) * rr * 1.15 * Z_SQUASH);
+    const mid = top.clone().lerp(end, 0.5).add(V((srand() - 0.5) * 0.04, 0, (srand() - 0.5) * 0.04));
+    const curve = new T.CatmullRomCurve3([top, mid, end]);
+    stemGeos.push(new T.TubeGeometry(curve, 10, 0.036 + srand() * 0.012, 7, false));
+
+    const cap = new T.CircleGeometry(0.038, 10);
+    const tan = curve.getTangent(1).negate();
+    cap.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(V(0, 0, 1), tan)));
+    cap.translate(end.x, end.y, end.z);
+    capGeos.push(cap);
+  }
+  bq.add(new T.Mesh(mergeGeos(stemGeos), twigMat));
+  bq.add(new T.Mesh(mergeGeos(capGeos), stemCutMat));
+
+  // --- Sculpted Champagne Satin Waist Band & Couture 4-Loop Bow ---
+  // Waist band contours tightly around rProfile(dy) so ZERO paper ever clips through
+  bq.add(sheet(96, 8, (u, v) => {
+    const a = u * PI;
+    const dy = lerp(-0.145, 0.135, v);
+    const crown = Math.sin(v * PI) * 0.018;
+    const r = rProfile(dy, 0.125) + crown;
+    return [[Math.sin(a) * r, WAIST_Y + dy, Math.cos(a) * r * (Z_SQUASH + 0.015)]];
+  }, satinMat, true));
+
+  // Narrow raised center satin wrap belt over the wide band
+  bq.add(sheet(96, 6, (u, v) => {
+    const a = u * PI;
+    const dy = lerp(-0.062, 0.062, v);
+    const crown = Math.sin(v * PI) * 0.013;
+    const r = rProfile(dy, 0.146) + crown;
+    return [[Math.sin(a) * r, WAIST_Y + dy, Math.cos(a) * r * (Z_SQUASH + 0.018)]];
+  }, satinMat, true));
+
+  // Flat satin ribbon builder with twist-free outward normal frame & subtle swallowtail notch
+  function makeRibbon(pts, width, notch, normHint = V(0, 0, 1)) {
+    const curve = new T.CatmullRomCurve3(pts);
+    bq.add(sheet(10, 64, (u, v) => {
+      const t = notch ? v * (1 - notch * Math.pow(1 - Math.abs(u), 0.9) * Math.pow(v, 3.2)) : v;
+      const p = curve.getPoint(clamp(t, 0, 1));
+      const tang = curve.getTangent(clamp(t, 0, 1)).normalize();
+      let side = tang.clone().cross(normHint);
+      if (side.lengthSq() < 1e-4) side = tang.clone().cross(V(0, 1, 0));
+      side.normalize();
+      const surfNorm = side.clone().cross(tang).normalize();
+      p.addScaledVector(side, u * width * 0.5);
+      // Soft pillowed curl across width + natural gravity ripple along length
+      p.addScaledVector(surfNorm, (1 - u * u) * 0.024 + Math.sin(t * 9.5) * 0.018 * v);
+      return [[p.x, p.y, p.z]];
+    }, satinMat));
+  }
+
+  const B_Z = 0.56;
+  [-1, 1].forEach(k => {
+    const pt = (x, y, z) => V(k * x, WAIST_Y + y, z);
+    // Upper tailored couture bow loop
+    makeRibbon([
+      pt(0.02,  0.02, B_Z),
+      pt(0.32,  0.29, B_Z + 0.13),
+      pt(0.80,  0.34, B_Z + 0.06),
+      pt(0.88,  0.03, B_Z + 0.08),
+      pt(0.46, -0.10, B_Z + 0.14),
+      pt(0.02, -0.01, B_Z + 0.01),
+    ], 0.20, 0);
+
+    // Lower tucked secondary loop for refined 4-loop bow silhouette
+    makeRibbon([
+      pt(0.02, -0.02, B_Z + 0.02),
+      pt(0.28, -0.08, B_Z + 0.17),
+      pt(0.63, -0.24, B_Z + 0.19),
+      pt(0.57, -0.39, B_Z + 0.17),
+      pt(0.27, -0.26, B_Z + 0.13),
+      pt(0.02, -0.04, B_Z + 0.02),
+    ], 0.165, 0);
+
+    // Trimmer swallowtail streamer floating cleanly in front of the flared skirt
+    makeRibbon([
+      pt(0.05, -0.05, B_Z + 0.03),
+      pt(0.18, -0.40, B_Z + 0.28),
+      pt(0.29, -0.80, B_Z + 0.40),
+      pt(0.48, -1.28, B_Z + 0.52),
+    ], 0.175, 0.16);
+  });
+
+  // Sculpted pinched satin center knot wrap
+  bq.add(sheet(14, 18, (u, v) => {
+    const a = lerp(-1.15, 1.15, v);
+    const y = WAIST_Y + u * 0.125 * (0.76 + 0.24 * Math.cos(a * 1.1));
+    const crease = -Math.sin(a * 5) * 0.006;
+    const x = Math.sin(a) * 0.105;
+    const z = B_Z - 0.02 + Math.cos(a) * 0.095 + crease + (1 - u * u) * 0.012;
+    return [[x, y, z]];
+  }, satinMat));
+
+  // --- Soft Radial Flake Texture ---
+  const flakeTex = makeTex(64, (g, s) => {
+    const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    gr.addColorStop(0.0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.32, 'rgba(255,255,255,0.82)');
+    gr.addColorStop(0.7, 'rgba(240,244,255,0.22)');
+    gr.addColorStop(1.0, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, s, s);
+  }, true);
+
+  // --- Procedural Authentic 6-Pointed Ice Crystal Snowflake Textures (256x256) ---
+  const makeCrystalTex = (style) => makeTex(256, (g, s) => {
+    const c = s * 0.5;
+    const R0 = c * 0.88;
+    const A60 = Math.PI / 3; // exact hexagonal ice-crystal branching angle
+
+    // Subtle soft atmospheric glint around crystal
+    const halo = g.createRadialGradient(c, c, 0, c, c, c * 0.90);
+    halo.addColorStop(0.0, 'rgba(255,255,255,0.28)');
+    halo.addColorStop(0.32, 'rgba(222,236,255,0.10)');
+    halo.addColorStop(1.0, 'rgba(255,255,255,0)');
+    g.fillStyle = halo;
+    g.fillRect(0, 0, s, s);
+
+    g.save();
+    g.translate(c, c);
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+
+    const drawTapered = (x0, y0, x1, y1, w0, w1, alpha = 0.94) => {
+      const dx = x1 - x0, dy = y1 - y0;
+      const len = Math.hypot(dx, dy);
+      if (len < 0.5) return;
+      const nx = -dy / len, ny = dx / len;
+      g.fillStyle = `rgba(248,252,255,${alpha})`;
+      g.beginPath();
+      g.moveTo(x0 + nx * w0 * 0.5, y0 + ny * w0 * 0.5);
+      g.lineTo(x1 + nx * w1 * 0.5, y1 + ny * w1 * 0.5);
+      g.lineTo(x1 - nx * w1 * 0.5, y1 - ny * w1 * 0.5);
+      g.lineTo(x0 - nx * w0 * 0.5, y0 - ny * w0 * 0.5);
+      g.closePath();
+      g.fill();
+    };
+
+    const drawHexPoly = (rad, strokeAlpha, fillAlpha, lw) => {
+      g.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * TAU - Math.PI / 2;
+        const x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.closePath();
+      if (fillAlpha > 0) {
+        g.fillStyle = `rgba(232,244,255,${fillAlpha})`;
+        g.fill();
+      }
+      if (strokeAlpha > 0) {
+        g.strokeStyle = `rgba(255,255,255,${strokeAlpha})`;
+        g.lineWidth = lw;
+        g.stroke();
+      }
+    };
+
+    // Translucent hexagonal ice core facets
+    if (style === 0) {
+      drawHexPoly(R0 * 0.16, 0.78, 0.34, 1.5);
+      drawHexPoly(R0 * 0.25, 0.48, 0.12, 1.1);
+    } else {
+      drawHexPoly(R0 * 0.24, 0.85, 0.30, 1.8);
+      drawHexPoly(R0 * 0.13, 0.72, 0.42, 1.2);
+    }
+
+    const drawBranch = () => {
+      const tipY = -R0;
+      if (style === 0) {
+        // Classic Stellar Dendrite with true 60° side branches & secondary sub-branchlets
+        drawTapered(0, -R0 * 0.12, 0, tipY, 3.8, 1.0, 0.96);
+        const tiers = [
+          { y: -R0 * 0.26, len: R0 * 0.22, w: 2.3, sub: false },
+          { y: -R0 * 0.46, len: R0 * 0.34, w: 2.4, sub: true },
+          { y: -R0 * 0.65, len: R0 * 0.25, w: 2.0, sub: true },
+          { y: -R0 * 0.81, len: R0 * 0.14, w: 1.5, sub: false },
+        ];
+        tiers.forEach(t => {
+          [-1, 1].forEach(side => {
+            const dx = side * Math.sin(A60) * t.len;
+            const dy = -Math.cos(A60) * t.len;
+            drawTapered(0, t.y, dx, t.y + dy, t.w, 0.75, 0.92);
+            if (t.sub) {
+              // Secondary crystal barbs parallel to adjacent axes
+              [0.42, 0.70].forEach(f => {
+                const bx = dx * f;
+                const by = t.y + dy * f;
+                const blen = t.len * (f < 0.5 ? 0.34 : 0.24);
+                // Upward barb along main shaft axis
+                drawTapered(bx, by, bx, by - blen, 1.3, 0.45, 0.84);
+                // Outward barb at 60°
+                const ox = bx + side * Math.sin(A60) * blen * 0.85;
+                const oy = by - Math.cos(A60) * blen * 0.85;
+                drawTapered(bx, by, ox, oy, 1.2, 0.45, 0.80);
+              });
+            }
+          });
+        });
+      } else {
+        // Authentic Fernlike Sectored-Plate Crystal with fine feathered needles
+        drawTapered(0, -R0 * 0.10, 0, tipY, 4.4, 1.1, 0.95);
+        // Inner translucent plate rib chevron
+        [-1, 1].forEach(side => {
+          g.fillStyle = 'rgba(230,242,255,0.22)';
+          g.beginPath();
+          g.moveTo(0, -R0 * 0.24);
+          g.lineTo(side * R0 * 0.13, -R0 * 0.39);
+          g.lineTo(0, -R0 * 0.50);
+          g.closePath();
+          g.fill();
+          drawTapered(0, -R0 * 0.24, side * R0 * 0.13, -R0 * 0.39, 1.8, 1.1, 0.85);
+          drawTapered(side * R0 * 0.13, -R0 * 0.39, 0, -R0 * 0.50, 1.5, 0.9, 0.82);
+        });
+        // Fine feathered fernlike barbs along outer two-thirds
+        const barbCount = 6;
+        for (let i = 0; i < barbCount; i++) {
+          const f = i / (barbCount - 1);
+          const y = -R0 * (0.34 + f * 0.52);
+          const env = Math.sin(Math.pow(f, 0.72) * Math.PI * 0.92);
+          const len = R0 * (0.09 + 0.23 * env);
+          [-1, 1].forEach(side => {
+            const dx = side * Math.sin(A60) * len;
+            const dy = -Math.cos(A60) * len;
+            drawTapered(0, y, dx, y + dy, 1.85 - f * 0.45, 0.45, 0.90);
+            if (len > R0 * 0.20) {
+              const mx = dx * 0.52;
+              const my = y + dy * 0.52;
+              drawTapered(mx, my, mx, my - len * 0.30, 1.0, 0.35, 0.76);
+            }
+          });
+        }
+      }
+
+      // Crisp sharp crystalline diamond point at tip
+      g.fillStyle = 'rgba(255,255,255,0.96)';
+      g.beginPath();
+      g.moveTo(0, tipY - 3.0);
+      g.lineTo(2.0, tipY + 1.2);
+      g.lineTo(0, tipY + 4.5);
+      g.lineTo(-2.0, tipY + 1.2);
+      g.closePath();
+      g.fill();
+    };
+
+    for (let i = 0; i < 6; i++) {
+      g.save();
+      g.rotate(i * A60);
+      drawBranch();
+      g.restore();
+    }
+
+    // Crisp bright center prism glint
+    drawHexPoly(R0 * 0.045, 0.95, 0.95, 0.8);
+    g.restore();
+  }, true);
+
+  const crystalTexA = makeCrystalTex(0);
+  const crystalTexB = makeCrystalTex(1);
+
+  // Prominent depth-layered soft snowfall (dense far powder + bright mid flakes + dreamy bokeh)
+  const snowLayers = [
+    { n: 680, size: 0.082, speed: 0.48, drift: 0.20, op: 0.82, col: 0xf0f4ff, spanX: 16.5, spanZ: 10 },
+    { n: 340, size: 0.165, speed: 0.80, drift: 0.30, op: 0.90, col: 0xffffff, spanX: 15.5, spanZ: 9.2 },
+    { n: 85,  size: 0.34,  speed: 1.12, drift: 0.40, op: 0.46, col: 0xf6f9ff, spanX: 13.5, spanZ: 7.4 },
+  ].map(cfg => {
+    const g = new T.BufferGeometry();
+    const pos = new Float32Array(cfg.n * 3);
+    const seed = new Float32Array(cfg.n);
+    for (let i = 0; i < cfg.n; i++) {
+      pos[i * 3] = (R() - 0.5) * cfg.spanX;
+      pos[i * 3 + 1] = (R() - 0.5) * 15;
+      pos[i * 3 + 2] = (R() - 0.5) * cfg.spanZ + 0.5;
+      seed[i] = R() * TAU;
+    }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    const pts = new T.Points(g, new T.PointsMaterial({
+      map: flakeTex,
+      size: cfg.size,
+      color: cfg.col,
+      transparent: true,
+      opacity: cfg.op,
+      depthWrite: false,
+    }));
+    pts.frustumCulled = false;
+    scene.add(pts);
+    return { ...cfg, attr: g.attributes.position, seed };
+  });
+
+  // Individually rotating crystalline snowflake layers (single draw call per style via ShaderMaterial)
+  const makeCrystalLayer = (cfg, tex) => {
+    const g = new T.BufferGeometry();
+    const pos = new Float32Array(cfg.n * 3);
+    const seed = new Float32Array(cfg.n);
+    const aRot = new Float32Array(cfg.n);
+    const aSpin = new Float32Array(cfg.n);
+    const aSize = new Float32Array(cfg.n);
+    for (let i = 0; i < cfg.n; i++) {
+      pos[i * 3] = (R() - 0.5) * cfg.spanX;
+      pos[i * 3 + 1] = (R() - 0.5) * 15;
+      pos[i * 3 + 2] = (R() - 0.5) * cfg.spanZ + cfg.zOffset;
+      seed[i] = R() * TAU;
+      aRot[i] = R() * TAU;
+      aSpin[i] = (R() - 0.5) * 0.9;
+      aSize[i] = cfg.sizeMin + R() * (cfg.sizeMax - cfg.sizeMin);
+    }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('aRot', new T.BufferAttribute(aRot, 1));
+    g.setAttribute('aSize', new T.BufferAttribute(aSize, 1));
+    const mat = new T.ShaderMaterial({
+      uniforms: {
+        uMap: { value: tex },
+        uOpacity: { value: cfg.op },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: `
+        attribute float aRot;
+        attribute float aSize;
+        uniform float uPixelRatio;
+        varying float vRot;
+        void main() {
+          vRot = aRot;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = aSize * uPixelRatio * (320.0 / max(1.5, -mv.z));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uOpacity;
+        varying float vRot;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float c = cos(vRot);
+          float s = sin(vRot);
+          uv = vec2(uv.x * c - uv.y * s, uv.x * s + uv.y * c) + 0.5;
+          vec4 tex = texture2D(uMap, uv);
+          if (tex.a < 0.02) discard;
+          gl_FragColor = vec4(tex.rgb, tex.a * uOpacity);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    });
+    const pts = new T.Points(g, mat);
+    pts.frustumCulled = false;
+    scene.add(pts);
+    return { ...cfg, attr: g.attributes.position, rotAttr: g.attributes.aRot, seed, spin: aSpin, mat };
+  };
+
+  const crystalLayers = [
+    makeCrystalLayer({ n: 90, sizeMin: 0.44, sizeMax: 0.98, speed: 0.64, drift: 0.28, op: 0.88, spanX: 15.5, spanZ: 9.0, zOffset: 1.1 }, crystalTexA),
+    makeCrystalLayer({ n: 70, sizeMin: 0.48, sizeMax: 1.06, speed: 0.78, drift: 0.34, op: 0.84, spanX: 14.5, spanZ: 8.6, zOffset: 1.5 }, crystalTexB),
+  ];
+
+  // Subtle warm champagne winter-glow dust motes gently rising around the bouquet
+  const moteN = 48;
+  const motePos = new Float32Array(moteN * 3);
+  const moteSeed = new Float32Array(moteN);
+  for (let i = 0; i < moteN; i++) {
+    const a = R() * TAU;
+    const rad = 1.6 + R() * 2.8;
+    motePos[i * 3] = Math.sin(a) * rad;
+    motePos[i * 3 + 1] = (R() - 0.5) * 6.5;
+    motePos[i * 3 + 2] = Math.cos(a) * rad * 0.8;
+    moteSeed[i] = R() * TAU;
+  }
+  const moteGeo = new T.BufferGeometry();
+  moteGeo.setAttribute('position', new T.BufferAttribute(motePos, 3));
+  const moteMat = new T.PointsMaterial({
+    map: flakeTex,
+    size: 0.14,
+    color: 0xffdca0,
+    transparent: true,
+    opacity: 0.36,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  });
+  const motePts = new T.Points(moteGeo, moteMat);
+  motePts.frustumCulled = false;
+  scene.add(motePts);
+
+  // Delicate detached crimson rose petals slowly tumbling far in the winter air
+  const singlePetalGeo = sheet(5, 6, (u, v) => {
+    const w = 0.25 + 0.78 * Math.sin(Math.pow(v, 0.78) * 2.45);
+    const x = u * 0.16 * w;
+    const y = v * 0.26 - 0.13;
+    const z = (u * u * 0.045 + Math.pow(v, 3) * 0.06);
+    const k = col('#4a0411').lerp(col('#c4152d'), v * 0.85);
+    return [[x, y, z], k];
+  });
+  const loosePetals = [];
+  const spawnLoosePetal = (fromBouquet) => {
+    const mesh = new T.Mesh(singlePetalGeo, petalMat);
+    if (fromBouquet) {
+      mesh.position.set((R() - 0.5) * 1.4, 1.4 + R() * 0.7, (R() - 0.5) * 0.8 + 0.4);
+    } else {
+      mesh.position.set((R() - 0.5) * 9.5, (R() - 0.5) * 12, (R() - 0.5) * 4.5 - 1.2);
+    }
+    mesh.scale.setScalar(0.85 + R() * 0.55);
+    scene.add(mesh);
+    loosePetals.push({
+      mesh,
+      vy: 0.22 + R() * 0.22,
+      swayAmp: 0.35 + R() * 0.45,
+      swaySpd: 0.7 + R() * 0.7,
+      spinX: (R() - 0.5) * 1.1,
+      spinY: (R() - 0.5) * 1.2,
+      spinZ: (R() - 0.5) * 0.9,
+      phase: R() * TAU,
+      temp: !!fromBouquet,
+      age: 0,
+    });
+  };
+  for (let i = 0; i < 8; i++) spawnLoosePetal(false);
+
+  // Subtle golden tap-sparkle burst pool
+  const burstN = 28;
+  const burstPos = new Float32Array(burstN * 3);
+  const burstVel = [];
+  const burstLife = new Float32Array(burstN);
+  for (let i = 0; i < burstN; i++) {
+    burstPos[i * 3 + 1] = -999;
+    burstVel.push(V());
+    burstLife[i] = 0;
+  }
+  const burstGeo = new T.BufferGeometry();
+  burstGeo.setAttribute('position', new T.BufferAttribute(burstPos, 3));
+  const burstPts = new T.Points(burstGeo, new T.PointsMaterial({
+    map: flakeTex,
+    size: 0.19,
+    color: 0xffdf9e,
+    transparent: true,
+    opacity: 0.72,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }));
+  burstPts.frustumCulled = false;
+  scene.add(burstPts);
+
+  function emitSparkle() {
+    let emitted = 0;
+    for (let i = 0; i < burstN && emitted < 12; i++) {
+      if (burstLife[i] <= 0) {
+        burstLife[i] = 1.6 + R() * 0.9;
+        burstPos[i * 3] = (R() - 0.5) * 1.6;
+        burstPos[i * 3 + 1] = 0.8 + R() * 1.1;
+        burstPos[i * 3 + 2] = (R() - 0.5) * 1.1 + 0.3;
+        burstVel[i].set((R() - 0.5) * 0.7, 0.55 + R() * 0.75, (R() - 0.5) * 0.5);
+        emitted++;
+      }
+    }
+    if (loosePetals.length < 13) spawnLoosePetal(true);
+  }
+
+  // --- Responsive Framing ---
+  let baseDist = 14.5;
+  let zoom = 1.0;
+  let curZoom = 1.0;
+  function resize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const mobile = window.matchMedia('(max-width: 700px)').matches;
+    const pr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 1.8);
+    ren.setPixelRatio(pr);
+    ren.setSize(w, h);
+    for (let i = 0; i < crystalLayers.length; i++) {
+      crystalLayers[i].mat.uniforms.uPixelRatio.value = pr;
+    }
+    cam.aspect = w / h;
+    baseDist = Math.max(13.6, 9.6 / cam.aspect);
+    cam.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // --- Silky Multi-touch Drag, Inertia, Subtle Tilt & Pinch-to-Zoom ---
+  const el = ren.domElement;
+  const active = new Map();
+  let turn = 0;
+  let velY = 0;
+  let pitch = 0.32;
+  let curPitch = 0.32;
+  let lastPinchDist = 0;
+  let moved = 0;
+  let noteIdx = 0;
+  let swapTimer = null;
+  let hadMultiTouch = false;
+  let lastInteraction = performance.now();
+
+  function showNextNote() {
+    clearTimeout(swapTimer);
+    msgEl.classList.add('fade');
+    swapTimer = setTimeout(() => {
+      msgEl.textContent = notes[noteIdx++ % notes.length];
+      msgEl.classList.remove('fade');
+      msgEl.classList.add('show');
+    }, 340);
+    emitSparkle();
+  }
+
+  const getPinch = () => {
+    const vals = Array.from(active.values());
+    const dx = vals[0].x - vals[1].x;
+    const dy = vals[0].y - vals[1].y;
+    return Math.hypot(dx, dy);
+  };
+
+  el.addEventListener('pointerdown', e => {
+    lastInteraction = performance.now();
+    el.setPointerCapture && el.setPointerCapture(e.pointerId);
+    active.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (active.size === 1) {
+      moved = 0;
+      hadMultiTouch = false;
+      el.classList.add('grabbing');
+    } else if (active.size === 2) {
+      hadMultiTouch = true;
+      lastPinchDist = getPinch();
+    }
+  });
+
+  el.addEventListener('pointermove', e => {
+    lastInteraction = performance.now();
+    const prev = active.get(e.pointerId);
+    if (!prev) return;
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    prev.x = e.clientX;
+    prev.y = e.clientY;
+
+    if (active.size === 1) {
+      moved += Math.hypot(dx, dy);
+      turn += dx * 0.0072;
+      velY = clamp(dx * 0.032, -3.4, 3.4);
+      pitch = clamp(pitch + dy * 0.0038, 0.08, 0.78);
+    } else if (active.size === 2) {
+      const dist = getPinch();
+      if (lastPinchDist > 0) {
+        zoom = clamp(zoom * (lastPinchDist / dist), 0.66, 1.38);
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  const endPointer = e => {
+    if (!active.has(e.pointerId)) return;
+    active.delete(e.pointerId);
+    if (active.size === 0) {
+      el.classList.remove('grabbing');
+      if (!hadMultiTouch && moved < 11) showNextNote();
+      lastPinchDist = 0;
+    } else if (active.size === 1) {
+      lastPinchDist = 0;
+    }
+  };
+  el.addEventListener('pointerup', endPointer);
+  el.addEventListener('pointercancel', endPointer);
+
+  el.addEventListener('wheel', e => {
+    lastInteraction = performance.now();
+    e.preventDefault();
+    zoom = clamp(zoom + e.deltaY * 0.0008, 0.66, 1.38);
+  }, { passive: false });
+
+  el.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+  });
+
+  // --- Time-based Animation Loop (consistent speed across 60/90/120Hz displays) ---
+  let lastMs = 0;
+  let bloomDone = false;
+  const spinQ = new T.Quaternion();
+
+  requestAnimationFrame(() => el.classList.add('ready'));
+
+  let pageVisible = !document.hidden;
+  document.addEventListener('visibilitychange', () => {
+    pageVisible = !document.hidden;
+    ren.setAnimationLoop(pageVisible ? renderFrame : null);
+    lastMs = 0;
+  });
+  function renderFrame(ms) {
+    const s = revealStartMs ? Math.max(0, (ms - revealStartMs) * 0.001) : 0;
+    const dt = lastMs ? Math.min(0.05, (ms - lastMs) * 0.001) : 0.016;
+    lastMs = ms;
+
+    // 1. Staggered rose unfurling on arrival (stops matrix rebuilds once fully open)
+    if (!bloomDone) {
+      let allDone = true;
+      for (let g = 0; g < animatedInsts.length; g++) {
+        const { im, recs } = animatedInsts[g];
+        for (let i = 0; i < recs.length; i++) {
+          const r = recs[i];
+          const q = reduced ? 1 : clamp((s - r.delay) / 1.75, 0, 1);
+          if (q < 1) allDone = false;
+          const e = 1 - Math.pow(1 - q, 3);
+          dummy.position.copy(r.pos).addScaledVector(r.dir, -0.07 * (1 - e));
+          spinQ.setFromAxisAngle(up, (r.spin || 0) * (1 - e));
+          dummy.quaternion.copy(r.quat).multiply(spinQ);
+          dummy.scale.setScalar(r.size * (0.14 + 0.86 * e));
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+        }
+        im.instanceMatrix.needsUpdate = true;
+      }
+      if (allDone) bloomDone = true;
+    }
+
+    // 2. Weighty rotation inertia + gentle organic breathing sway
+    if (active.size === 0) {
+      turn += velY * dt;
+      velY *= Math.exp(-3.8 * dt);
+      if (revealStartMs && performance.now() - lastInteraction > 3200) turn += 0.035 * dt;
+    }
+    curPitch = lerp(curPitch, pitch, 1 - Math.exp(-7 * dt));
+    curZoom = lerp(curZoom, zoom, 1 - Math.exp(-6.5 * dt));
+
+    const swayAmp = reduced ? 0.04 : 0.24;
+    bq.rotation.x = curPitch + Math.sin(s * 0.36) * 0.018 * (reduced ? 0.2 : 1);
+    bq.rotation.y = turn + Math.sin(s * 0.42) * swayAmp;
+    bq.position.y = Math.sin(s * 0.65) * (reduced ? 0.01 : 0.055);
+
+    const d = baseDist * curZoom;
+    cam.position.set(0, 2.25 * (0.75 + 0.25 * curZoom), d);
+    cam.lookAt(0, -0.34, 0);
+
+    // Subtle candle warmth shimmer
+    warmGlow.intensity = 0.42 + Math.sin(s * 1.9) * 0.04 + Math.sin(s * 3.1) * 0.02;
+
+    // 3. Delta-time snow drift
+    const snowMul = reduced ? 0.28 : 1.0;
+    for (let l = 0; l < snowLayers.length; l++) {
+      const layer = snowLayers[l];
+      const p = layer.attr;
+      const halfX = layer.spanX * 0.5;
+      for (let i = 0; i < p.count; i++) {
+        let y = p.getY(i) - layer.speed * snowMul * dt;
+        let x = p.getX(i) + Math.sin(s * 0.65 + layer.seed[i]) * layer.drift * snowMul * dt;
+        if (y < -7.5) y = 7.5;
+        if (x > halfX) x = -halfX;
+        else if (x < -halfX) x = halfX;
+        p.setY(i, y);
+        p.setX(i, x);
+      }
+      p.needsUpdate = true;
+    }
+
+    for (let l = 0; l < crystalLayers.length; l++) {
+      const layer = crystalLayers[l];
+      const p = layer.attr;
+      const r = layer.rotAttr;
+      const halfX = layer.spanX * 0.5;
+      for (let i = 0; i < p.count; i++) {
+        let y = p.getY(i) - layer.speed * snowMul * dt;
+        let x = p.getX(i) + Math.sin(s * 0.58 + layer.seed[i]) * layer.drift * snowMul * dt;
+        if (y < -7.5) y = 7.5;
+        if (x > halfX) x = -halfX;
+        else if (x < -halfX) x = halfX;
+        p.setY(i, y);
+        p.setX(i, x);
+        r.setX(i, r.getX(i) + layer.spin[i] * snowMul * dt);
+      }
+      p.needsUpdate = true;
+      r.needsUpdate = true;
+    }
+
+    // 4. Gently rising warm dust motes
+    const mp = moteGeo.attributes.position;
+    for (let i = 0; i < moteN; i++) {
+      let y = mp.getY(i) + 0.14 * snowMul * dt;
+      let x = mp.getX(i) + Math.sin(s * 0.45 + moteSeed[i]) * 0.09 * dt;
+      if (y > 3.5) y = -3.2;
+      mp.setY(i, y);
+      mp.setX(i, x);
+    }
+    mp.needsUpdate = true;
+    moteMat.opacity = 0.28 + Math.sin(s * 0.9) * 0.09;
+
+    // 5. Tumbling loose rose petals
+    for (let i = loosePetals.length - 1; i >= 0; i--) {
+      const lp = loosePetals[i];
+      lp.age += dt;
+      lp.mesh.position.y -= lp.vy * snowMul * dt;
+      lp.mesh.position.x += Math.sin(s * lp.swaySpd + lp.phase) * lp.swayAmp * snowMul * dt;
+      lp.mesh.rotation.x += lp.spinX * snowMul * dt;
+      lp.mesh.rotation.y += lp.spinY * snowMul * dt;
+      lp.mesh.rotation.z += lp.spinZ * snowMul * dt;
+      if (lp.mesh.position.y < -6.2) {
+        if (lp.temp) {
+          scene.remove(lp.mesh);
+          loosePetals.splice(i, 1);
+        } else {
+          lp.mesh.position.y = 6.2;
+          lp.mesh.position.x = (R() - 0.5) * 9.5;
+        }
+      }
+    }
+
+    // 6. Tap sparkle burst update
+    const bp = burstGeo.attributes.position;
+    let burstDirty = false;
+    for (let i = 0; i < burstN; i++) {
+      if (burstLife[i] > 0) {
+        burstLife[i] -= dt;
+        if (burstLife[i] <= 0) {
+          bp.setY(i, -999);
+        } else {
+          burstVel[i].y -= 0.12 * dt;
+          bp.setXYZ(
+            i,
+            bp.getX(i) + burstVel[i].x * dt,
+            bp.getY(i) + burstVel[i].y * dt,
+            bp.getZ(i) + burstVel[i].z * dt
+          );
+        }
+        burstDirty = true;
+      }
+    }
+    if (burstDirty) bp.needsUpdate = true;
+
+    ren.render(scene, cam);
+  }
+  ren.setAnimationLoop(renderFrame);
+  document.getElementById('replayBtn').addEventListener('click', () => {
+    window.location.reload();
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    turn = 0; velY = 0; pitch = 0.32; zoom = 1;
+    lastInteraction = performance.now();
+    showToast('Bouquet view reset');
+  });
+})();
+</script>
+</body>
+</html>
